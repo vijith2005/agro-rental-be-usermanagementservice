@@ -19,24 +19,25 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Objects;
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class UserManagementServiceImpl implements UserManagementService {
 
     private final UserProfileRepository userProfileRepository;
     private final MongoTemplate mongoTemplate;
 
+    public UserManagementServiceImpl(UserProfileRepository userProfileRepository, MongoTemplate mongoTemplate) {
+        this.userProfileRepository = userProfileRepository;
+        this.mongoTemplate = mongoTemplate;
+    }
+
     @Override
-    @Transactional
     public UserProfileResponse syncProfile(SyncUserProfileRequest request) {
         String normalizedEmail = request.getEmail().toLowerCase(Locale.ROOT).trim();
         Optional<UserProfile> byAuthUserId = findResolvedByAuthUserId(request.getAuthUserId());
@@ -65,23 +66,18 @@ public class UserManagementServiceImpl implements UserManagementService {
     }
 
     @Override
-    public UserProfileResponse getMyProfile(String email) {
-        UserProfile profile = findResolvedByEmail(email.toLowerCase(Locale.ROOT).trim())
-                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
-        return toResponse(profile);
+    public Optional<UserProfileResponse> getMyProfile(String email) {
+        return findResolvedByEmail(normalizeEmail(email)).map(this::toResponse);
     }
 
     @Override
-    public UserProfileResponse getProfileByAuthUserId(Long authUserId) {
-        UserProfile profile = findResolvedByAuthUserId(authUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
-        return toResponse(profile);
+    public Optional<UserProfileResponse> getProfileByAuthUserId(Long authUserId) {
+        return findResolvedByAuthUserId(authUserId).map(this::toResponse);
     }
 
     @Override
-    @Transactional
     public UserProfileResponse updateMyProfile(String email, UpdateMyProfileRequest request) {
-        UserProfile profile = findResolvedByEmail(email.toLowerCase(Locale.ROOT).trim())
+        UserProfile profile = findResolvedByEmail(normalizeEmail(email))
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
 
         profile.setName(request.getName().trim());
@@ -130,17 +126,10 @@ public class UserManagementServiceImpl implements UserManagementService {
                 .toList();
 
         int totalPages = (int) Math.ceil((double) total / safeSize);
-        return PageResponse.<UserProfileResponse>builder()
-                .content(content)
-                .page(safePage)
-                .size(safeSize)
-                .totalElements(total)
-                .totalPages(totalPages)
-                .build();
+        return new PageResponse<>(content, safePage, safeSize, total, totalPages);
     }
 
     @Override
-    @Transactional
     public UserProfileResponse updateUserStatus(Long authUserId, UpdateUserStatusRequest request) {
         UserProfile profile = findResolvedByAuthUserId(authUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
@@ -150,7 +139,6 @@ public class UserManagementServiceImpl implements UserManagementService {
     }
 
     @Override
-    @Transactional
     public void deleteByAuthUserId(Long authUserId) {
         List<UserProfile> profiles = userProfileRepository.findAllByAuthUserId(authUserId);
         if (profiles.isEmpty()) {
@@ -160,22 +148,22 @@ public class UserManagementServiceImpl implements UserManagementService {
     }
 
     private UserProfileResponse toResponse(UserProfile profile) {
-        return UserProfileResponse.builder()
-                .id(profile.getId())
-                .authUserId(profile.getAuthUserId())
-                .name(profile.getName())
-                .email(profile.getEmail())
-                .phone(profile.getPhone())
-                .role(profile.getRole())
-                .status(profile.getStatus())
-                .address(profile.getAddress())
-                .state(profile.getState())
-                .district(profile.getDistrict())
-                .farmSize(profile.getFarmSize())
-                .crops(profile.getCrops())
-                .createdAt(profile.getCreatedAt())
-                .updatedAt(profile.getUpdatedAt())
-                .build();
+        return new UserProfileResponse(
+                profile.getId(),
+                profile.getAuthUserId(),
+                profile.getName(),
+                profile.getEmail(),
+                profile.getPhone(),
+                profile.getRole(),
+                profile.getStatus(),
+                profile.getAddress(),
+                profile.getState(),
+                profile.getDistrict(),
+                profile.getFarmSize(),
+                profile.getCrops(),
+                profile.getCreatedAt(),
+                profile.getUpdatedAt()
+        );
     }
 
     private String normalizeNullable(String value) {
@@ -184,6 +172,10 @@ public class UserManagementServiceImpl implements UserManagementService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? null : email.toLowerCase(Locale.ROOT).trim();
     }
 
     private Optional<UserProfile> findResolvedByAuthUserId(Long authUserId) {
@@ -201,7 +193,7 @@ public class UserManagementServiceImpl implements UserManagementService {
 
         UserProfile canonical = pickCanonicalProfile(profiles);
         List<UserProfile> duplicates = profiles.stream()
-                .filter(profile -> !profile.getId().equals(canonical.getId()))
+                .filter(profile -> !Objects.equals(profile.getId(), canonical.getId()))
                 .toList();
 
         if (!duplicates.isEmpty()) {

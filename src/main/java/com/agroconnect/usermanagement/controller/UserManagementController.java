@@ -6,10 +6,10 @@ import com.agroconnect.usermanagement.dto.UpdateMyProfileRequest;
 import com.agroconnect.usermanagement.dto.UpdateUserStatusRequest;
 import com.agroconnect.usermanagement.dto.UserProfileResponse;
 import com.agroconnect.usermanagement.entity.UserStatus;
+import com.agroconnect.usermanagement.exception.ResourceNotFoundException;
 import com.agroconnect.usermanagement.service.UserManagementService;
 import jakarta.validation.Valid;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,10 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/user-management")
-@RequiredArgsConstructor
 public class UserManagementController {
 
     private final UserManagementService userManagementService;
+
+    public UserManagementController(UserManagementService userManagementService) {
+        this.userManagementService = userManagementService;
+    }
 
     @PostMapping("/profiles/sync")
     public ResponseEntity<UserProfileResponse> syncProfile(@Valid @RequestBody SyncUserProfileRequest request) {
@@ -39,7 +42,8 @@ public class UserManagementController {
 
     @GetMapping("/profiles/me")
     public ResponseEntity<UserProfileResponse> getMyProfile(Authentication authentication) {
-        return ResponseEntity.ok(userManagementService.getMyProfile(authentication.getName()));
+        return ResponseEntity.ok(userManagementService.getMyProfile(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found")));
     }
 
     @PutMapping("/profiles/me")
@@ -53,7 +57,8 @@ public class UserManagementController {
     @GetMapping("/profiles/{authUserId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserProfileResponse> getByAuthUserId(@PathVariable Long authUserId) {
-        return ResponseEntity.ok(userManagementService.getProfileByAuthUserId(authUserId));
+        return ResponseEntity.ok(userManagementService.getProfileByAuthUserId(authUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found")));
     }
 
     @GetMapping("/profiles")
@@ -84,4 +89,3 @@ public class UserManagementController {
         return ResponseEntity.ok(Map.of("message", "Profile deleted successfully"));
     }
 }
-

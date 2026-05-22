@@ -6,14 +6,15 @@ import com.agroconnect.usermanagement.dto.UpdateMyProfileRequest;
 import com.agroconnect.usermanagement.dto.UpdateUserStatusRequest;
 import com.agroconnect.usermanagement.dto.UserProfileResponse;
 import com.agroconnect.usermanagement.entity.UserStatus;
+import java.util.Optional;
 
 public interface UserManagementService {
 
     UserProfileResponse syncProfile(SyncUserProfileRequest request);
 
-    UserProfileResponse getMyProfile(String email);
+    Optional<UserProfileResponse> getMyProfile(String email);
 
-    UserProfileResponse getProfileByAuthUserId(Long authUserId);
+    Optional<UserProfileResponse> getProfileByAuthUserId(Long authUserId);
 
     UserProfileResponse updateMyProfile(String email, UpdateMyProfileRequest request);
 
@@ -23,4 +24,3 @@ public interface UserManagementService {
 
     void deleteByAuthUserId(Long authUserId);
 }
-

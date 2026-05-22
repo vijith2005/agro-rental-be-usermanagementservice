@@ -2,11 +2,7 @@ package com.agroconnect.usermanagement.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import lombok.Getter;
-import lombok.Setter;
 
-@Getter
-@Setter
 public class UpdateMyProfileRequest {
 
     @NotBlank(message = "Name is required")
@@ -21,5 +17,60 @@ public class UpdateMyProfileRequest {
     private String district;
     private String farmSize;
     private String crops;
-}
 
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public String getState() {
+        return state;
+    }
+
+    public void setState(String state) {
+        this.state = state;
+    }
+
+    public String getDistrict() {
+        return district;
+    }
+
+    public void setDistrict(String district) {
+        this.district = district;
+    }
+
+    public String getFarmSize() {
+        return farmSize;
+    }
+
+    public void setFarmSize(String farmSize) {
+        this.farmSize = farmSize;
+    }
+
+    public String getCrops() {
+        return crops;
+    }
+
+    public void setCrops(String crops) {
+        this.crops = crops;
+    }
+}

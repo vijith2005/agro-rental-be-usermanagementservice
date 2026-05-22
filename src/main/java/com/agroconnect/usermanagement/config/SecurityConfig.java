@@ -38,7 +38,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/user-management/profiles/me").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/user-management/profiles/me").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/user-management/profiles/sync").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/user-management/profiles/sync").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/user-management/profiles/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/user-management/profiles/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/user-management/profiles/**").hasRole("ADMIN")
@@ -63,4 +63,3 @@ public class SecurityConfig {
         return source;
     }
 }
-
